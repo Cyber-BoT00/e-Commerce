@@ -52,13 +52,13 @@ function BackgroundInner() {
 
   return (
     <div
-      className="fixed inset-0 z-0 overflow-hidden pointer-events-none select-none"
+      className="fixed inset-0 z-0 overflow-hidden pointer-events-none select-none transform-gpu"
       aria-hidden="true"
     >
       <img
         src={active.url}
         alt=""
-        className="w-full h-full object-cover object-center scale-105"
+        className="w-full h-full object-cover object-center"
       />
       <div className={`absolute inset-0 bg-gradient-to-br ${active.overlay}`} />
     </div>

@@ -2,16 +2,22 @@ import type { Metadata, Viewport } from 'next';
 import { Inter } from 'next/font/google';
 import './globals.css';
 import Navbar from '@/components/Navbar';
+import BottomNav from '@/components/BottomNav';
+import Footer from '@/components/Footer';
 import CartDrawer from '@/components/CartDrawer';
 import PageTransitionLoader from '@/components/PageTransitionLoader';
-import PageBackground from '@/components/PageBackground';
 import { CartProvider } from '@/context/CartContext';
 
 const inter = Inter({ subsets: ['latin'] });
 
 export const metadata: Metadata = {
-  title: process.env.NEXT_PUBLIC_STORE_NAME || 'ResellStore',
+  title: process.env.NEXT_PUBLIC_STORE_NAME || 'SheFinds',
   description: 'Curated deals from Meesho, Amazon, and Flipkart',
+  icons: {
+    icon: '/logo.png',
+    shortcut: '/logo.png',
+    apple: '/logo.png',
+  },
 };
 
 export const viewport: Viewport = {
@@ -27,16 +33,15 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en">
-      <body className={inter.className}>
+      <body className={`${inter.className} bg-[#F8FAFC] text-[#0F2038] flex flex-col min-h-screen pb-16`}>
         <CartProvider>
-          <PageBackground />
           <PageTransitionLoader />
-          <div className="relative z-10">
-            <Navbar />
-            <main className="max-w-6xl mx-auto px-2.5 sm:px-4 pb-12 sm:pb-16">
-              {children}
-            </main>
-          </div>
+          <Navbar />
+          <main className="flex-1 w-full max-w-6xl mx-auto px-3 sm:px-6 pt-20 sm:pt-24 pb-8">
+            {children}
+          </main>
+          <Footer />
+          <BottomNav />
           <CartDrawer />
         </CartProvider>
       </body>

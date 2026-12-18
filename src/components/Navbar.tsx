@@ -1,17 +1,28 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
-import { ShoppingBag, ShieldCheck, Package, LogOut, LogIn } from 'lucide-react';
+import { usePathname, useRouter } from 'next/navigation';
+import { Suspense, useEffect, useState } from 'react';
+import {
+  ArrowLeft,
+  ShoppingBag,
+  ShieldCheck,
+  Package,
+  LogOut,
+  LogIn,
+} from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { useCart } from '@/context/CartContext';
 
-export default function Navbar() {
+function NavbarInner() {
+  const pathname = usePathname();
+  const router = useRouter();
   const { items, setIsOpen } = useCart();
   const [user, setUser] = useState<any>(null);
   const [isAdmin, setIsAdmin] = useState(false);
 
   const totalQty = items.reduce((sum, i) => sum + i.qty, 0);
+  const showBack = pathname !== '/';
 
   useEffect(() => {
     const supabase = createClient();
@@ -46,27 +57,39 @@ export default function Navbar() {
   };
 
   return (
-    <header className="sticky top-2 sm:top-3 z-40 px-2.5 sm:px-4 mb-4 sm:mb-6">
-      <div className="max-w-6xl mx-auto glass-surface border border-white/80 shadow-lg shadow-indigo-100/60 rounded-2xl px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2">
-        {/* Brand Logo with Continuous Slow Animated Name */}
-        <Link href="/" className="flex items-center gap-2 shrink-0 group">
-          <span className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500 text-white flex items-center justify-center shadow-md shadow-pink-200 group-hover:scale-105 transition">
-            <ShoppingBag className="w-4 h-4 sm:w-5 sm:h-5" />
-          </span>
-          <span className="font-extrabold text-base sm:text-lg tracking-tight animate-brand-flow truncate max-w-[130px] sm:max-w-none">
-            {process.env.NEXT_PUBLIC_STORE_NAME || 'ResellStore'}
-          </span>
-        </Link>
+    <header className="fixed top-0 inset-x-0 z-50 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-sm">
+      <div className="max-w-6xl mx-auto px-3 sm:px-6 h-16 sm:h-20 flex items-center justify-between gap-2 sm:gap-3">
+        {/* Left: One-Step Back Button (when not on Home) + Bigger Logo */}
+        <div className="flex items-center gap-2 shrink-0">
+          {showBack && (
+            <button
+              type="button"
+              onClick={() => router.back()}
+              aria-label="Go back"
+              title="Back"
+              className="inline-flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-slate-100 text-[#0F2038] hover:bg-[#E89A97]/25 transition"
+            >
+              <ArrowLeft className="w-4 h-4 sm:w-5 sm:h-5" />
+            </button>
+          )}
+          <Link href="/" className="shrink-0 flex items-center" aria-label="SheFinds Home">
+            <img
+              src="/logo.png"
+              alt={process.env.NEXT_PUBLIC_STORE_NAME || 'SheFinds'}
+              className="h-14 sm:h-16 w-auto object-contain"
+            />
+          </Link>
+        </div>
 
-        {/* Navigation Actions */}
+        {/* Right: Clean Navigation Actions */}
         <nav className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
           {isAdmin && (
             <Link
               href="/admin"
-              className="inline-flex items-center justify-center gap-1.5 min-w-[36px] h-9 sm:h-auto px-2 sm:px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-violet-100 text-violet-700 hover:bg-violet-200 transition"
+              className="inline-flex items-center justify-center gap-1.5 min-w-[36px] h-9 sm:h-10 px-2.5 sm:px-3.5 rounded-xl text-xs sm:text-sm font-semibold bg-[#E89A97]/20 text-[#0F2038] hover:bg-[#E89A97]/35 transition"
               title="Admin"
             >
-              <ShieldCheck className="w-4 h-4" />
+              <ShieldCheck className="w-4 h-4 text-[#0F2038]" />
               <span className="hidden sm:inline">Admin</span>
             </Link>
           )}
@@ -75,7 +98,7 @@ export default function Navbar() {
             <>
               <Link
                 href="/orders"
-                className="inline-flex items-center justify-center gap-1.5 min-w-[36px] h-9 sm:h-auto px-2 sm:px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-sky-100 text-sky-700 hover:bg-sky-200 transition"
+                className="inline-flex items-center justify-center gap-1.5 min-w-[36px] h-9 sm:h-10 px-2.5 sm:px-3.5 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-[#0F2038] hover:bg-slate-200 transition"
                 title="Orders"
               >
                 <Package className="w-4 h-4" />
@@ -83,7 +106,7 @@ export default function Navbar() {
               </Link>
               <button
                 onClick={handleLogout}
-                className="inline-flex items-center justify-center gap-1.5 min-w-[36px] h-9 sm:h-auto px-2 sm:px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-rose-50 text-rose-600 hover:bg-rose-100 transition"
+                className="inline-flex items-center justify-center gap-1.5 min-w-[36px] h-9 sm:h-10 px-2.5 sm:px-3.5 rounded-xl text-xs sm:text-sm font-semibold bg-rose-50 text-rose-600 hover:bg-rose-100 transition"
                 title="Logout"
               >
                 <LogOut className="w-4 h-4" />
@@ -93,23 +116,30 @@ export default function Navbar() {
           ) : (
             <Link
               href="/login"
-              className="inline-flex items-center justify-center gap-1.5 h-9 sm:h-auto px-3 sm:px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition"
+              className="inline-flex items-center justify-center gap-1.5 h-9 sm:h-10 px-3.5 sm:px-4 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-[#0F2038] hover:bg-slate-200 transition"
             >
               <LogIn className="w-4 h-4" />
               <span>Login</span>
             </Link>
           )}
 
-          {/* Cart Button */}
           <button
             onClick={() => setIsOpen(true)}
-            className="relative inline-flex items-center justify-center gap-1.5 h-9 sm:h-10 px-3 sm:px-3.5 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 text-white text-xs sm:text-sm font-semibold shadow-md shadow-indigo-200 hover:from-indigo-700 hover:to-violet-700 transition"
+            className="inline-flex items-center justify-center gap-1.5 h-9 sm:h-10 px-3.5 sm:px-4 rounded-xl bg-[#0F2038] text-white text-xs sm:text-sm font-semibold hover:bg-[#1a3152] transition"
           >
-            <ShoppingBag className="w-4 h-4" />
+            <ShoppingBag className="w-4 h-4 text-[#E89A97]" />
             <span>{totalQty}</span>
           </button>
         </nav>
       </div>
     </header>
+  );
+}
+
+export default function Navbar() {
+  return (
+    <Suspense fallback={null}>
+      <NavbarInner />
+    </Suspense>
   );
 }

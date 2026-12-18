@@ -5,7 +5,7 @@
   body {
     min-height: 100%;
     overflow-x: hidden;
-    color: #1e293b;
+    color: #0f2038;
     background-color: transparent;
     -webkit-font-smoothing: antialiased;
     -webkit-tap-highlight-color: transparent;
@@ -15,7 +15,7 @@
   input,
   textarea,
   select {
-    color: #0f172a;
+    color: #0f2038;
     background-color: #ffffff;
     font-size: 16px;
   }
@@ -36,41 +36,77 @@
 @media (hover: hover) {
   .card-lift:hover {
     transform: translateY(-4px);
-    box-shadow: 0 18px 35px -12px rgba(99, 102, 241, 0.22);
+    box-shadow: 0 18px 35px -12px rgba(15, 32, 56, 0.22);
   }
 }
 
-/* Frosted glass surface so background images peek through cleanly */
+/* Lightweight frosted surface on mobile, full blur on desktop */
 .glass-surface {
-  background: rgba(255, 255, 255, 0.86);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: rgba(255, 255, 255, 0.94);
 }
-@keyframes brandGradientFlow {
+@media (min-width: 768px) {
+  .glass-surface {
+    background: rgba(255, 255, 255, 0.86);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+}
+
+/* Slow gentle floating animation for the SheFinds logo */
+@keyframes logoFloat {
+  0%, 100% {
+    transform: translateY(0px) scale(1);
+  }
+  50% {
+    transform: translateY(-5px) scale(1.03);
+  }
+}
+
+.animate-logo-float {
+  animation: logoFloat 4.5s ease-in-out infinite;
+}
+
+/* Shifting aurora glow matched to logo navy & blush pink */
+@keyframes auroraShift {
   0% {
     background-position: 0% 50%;
+    transform: scale(1) rotate(0deg);
   }
   50% {
     background-position: 100% 50%;
+    transform: scale(1.08) rotate(6deg);
   }
   100% {
     background-position: 0% 50%;
+    transform: scale(1) rotate(0deg);
   }
 }
 
-.animate-brand-flow {
+.animate-aurora-glow {
   background-image: linear-gradient(
-    90deg,
-    #4f46e5,
-    #9333ea,
-    #ec4899,
-    #f59e0b,
-    #10b981,
-    #4f46e5
+    120deg,
+    rgba(232, 154, 151, 0.55),
+    rgba(15, 32, 56, 0.28),
+    rgba(244, 184, 181, 0.5),
+    rgba(167, 139, 250, 0.25),
+    rgba(232, 154, 151, 0.55)
   );
-  background-size: 300% 100%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  animation: brandGradientFlow 10s linear infinite;
+  background-size: 300% 300%;
+  animation: auroraShift 6s ease-in-out infinite;
+}
+
+/* Continuous gradient shimmer for progress bar */
+@keyframes auroraBar {
+  0% {
+    background-position: 0% 50%;
+  }
+  100% {
+    background-position: 200% 50%;
+  }
+}
+
+.animate-aurora-bar {
+  background-image: linear-gradient(90deg, #0f2038, #e89a97, #f4b8b5, #0f2038);
+  background-size: 200% 100%;
+  animation: auroraBar 2.8s linear infinite;
 }
