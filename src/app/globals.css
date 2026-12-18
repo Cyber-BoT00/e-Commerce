@@ -110,3 +110,29 @@
   background-size: 200% 100%;
   animation: auroraBar 2.8s linear infinite;
 }
+.font-display {
+  font-family: var(--font-playfair), Georgia, serif;
+}
+
+@keyframes sfMarquee {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-sf-marquee {
+  display: flex;
+  width: max-content;
+  animation: sfMarquee 26s linear infinite;
+}
+
+.animate-sf-marquee:hover {
+  animation-play-state: paused;
+}
+
+.press-scale:active {
+  transform: scale(0.97);
+}

@@ -1,145 +1,169 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
-import { Suspense, useEffect, useState } from 'react';
-import {
-  ArrowLeft,
-  ShoppingBag,
-  ShieldCheck,
-  Package,
-  LogOut,
-  LogIn,
-} from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { ShoppingBag, Package, Shield, LogIn, LogOut, Heart } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { useCart } from '@/context/CartContext';
+import WishlistDrawer from '@/components/WishlistDrawer';
 
-function NavbarInner() {
-  const pathname = usePathname();
+const WISHLIST_KEY = 'shefinds_wishlist';
+
+export default function Navbar() {
   const router = useRouter();
   const { items, setIsOpen } = useCart();
-  const [user, setUser] = useState<any>(null);
+  const [userEmail, setUserEmail] = useState<string | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [wishlistCount, setWishlistCount] = useState(0);
+  const [wishlistOpen, setWishlistOpen] = useState(false);
 
-  const totalQty = items.reduce((sum, i) => sum + i.qty, 0);
-  const showBack = pathname !== '/';
+  const totalItems = items.reduce((sum, item) => sum + item.qty, 0);
+
+  useEffect(() => {
+    const syncWishlistCount = () => {
+      try {
+        const saved: string[] = JSON.parse(localStorage.getItem(WISHLIST_KEY) || '[]');
+        setWishlistCount(Array.isArray(saved) ? saved.length : 0);
+      } catch {
+        setWishlistCount(0);
+      }
+    };
+
+    syncWishlistCount();
+    window.addEventListener('shefinds_wishlist_updated', syncWishlistCount);
+    window.addEventListener('storage', syncWishlistCount);
+    return () => {
+      window.removeEventListener('shefinds_wishlist_updated', syncWishlistCount);
+      window.removeEventListener('storage', syncWishlistCount);
+    };
+  }, []);
 
   useEffect(() => {
     const supabase = createClient();
 
-    async function loadUser() {
-      const { data } = await supabase.auth.getUser();
-      setUser(data.user);
-      if (data.user) {
+    const loadUser = async () => {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      setUserEmail(user?.email ?? null);
+      if (user) {
         const { data: profile } = await supabase
           .from('profiles')
           .select('role')
-          .eq('id', data.user.id)
+          .eq('id', user.id)
           .single();
         setIsAdmin(profile?.role === 'admin');
       } else {
         setIsAdmin(false);
       }
-    }
+    };
 
     loadUser();
-    const { data: listener } = supabase.auth.onAuthStateChange(() => {
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange(() => {
       loadUser();
     });
 
-    return () => listener.subscription.unsubscribe();
+    return () => subscription.unsubscribe();
   }, []);
 
   const handleLogout = async () => {
     const supabase = createClient();
     await supabase.auth.signOut();
-    window.location.href = '/';
+    setUserEmail(null);
+    setIsAdmin(false);
+    router.push('/');
+    router.refresh();
   };
 
   return (
-    <header className="fixed top-0 inset-x-0 z-50 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-sm">
-      <div className="max-w-6xl mx-auto px-3 sm:px-6 h-16 sm:h-20 flex items-center justify-between gap-2 sm:gap-3">
-        {/* Left: One-Step Back Button (when not on Home) + Bigger Logo */}
-        <div className="flex items-center gap-2 shrink-0">
-          {showBack && (
-            <button
-              type="button"
-              onClick={() => router.back()}
-              aria-label="Go back"
-              title="Back"
-              className="inline-flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-slate-100 text-[#0F2038] hover:bg-[#E89A97]/25 transition"
-            >
-              <ArrowLeft className="w-4 h-4 sm:w-5 sm:h-5" />
-            </button>
-          )}
-          <Link href="/" className="shrink-0 flex items-center" aria-label="SheFinds Home">
+    <>
+      <header className="fixed top-0 inset-x-0 z-50 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-[0_2px_16px_rgba(15,32,56,0.04)]">
+        <div className="max-w-6xl mx-auto px-3 sm:px-6 h-16 sm:h-[72px] flex items-center justify-between gap-3">
+          {/* Balanced Logo + Playfair Wordmark */}
+          <Link href="/" className="flex items-center gap-2.5 shrink-0 press-scale">
             <img
               src="/logo.png"
               alt={process.env.NEXT_PUBLIC_STORE_NAME || 'SheFinds'}
-              className="h-14 sm:h-16 w-auto object-contain"
+              className="h-9 sm:h-10 w-auto object-contain"
             />
+            <span className="font-display text-xl sm:text-2xl font-bold tracking-tight text-[#0F2038]">
+              She<span className="text-[#E89A97]">Finds</span>
+            </span>
           </Link>
-        </div>
 
-        {/* Right: Clean Navigation Actions */}
-        <nav className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
-          {isAdmin && (
-            <Link
-              href="/admin"
-              className="inline-flex items-center justify-center gap-1.5 min-w-[36px] h-9 sm:h-10 px-2.5 sm:px-3.5 rounded-xl text-xs sm:text-sm font-semibold bg-[#E89A97]/20 text-[#0F2038] hover:bg-[#E89A97]/35 transition"
-              title="Admin"
-            >
-              <ShieldCheck className="w-4 h-4 text-[#0F2038]" />
-              <span className="hidden sm:inline">Admin</span>
-            </Link>
-          )}
-
-          {user ? (
-            <>
+          {/* Right Action Pills */}
+          <nav className="flex items-center gap-1.5 sm:gap-2">
+            {isAdmin && (
               <Link
-                href="/orders"
-                className="inline-flex items-center justify-center gap-1.5 min-w-[36px] h-9 sm:h-10 px-2.5 sm:px-3.5 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-[#0F2038] hover:bg-slate-200 transition"
-                title="Orders"
+                href="/admin"
+                className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-slate-100 hover:bg-slate-200/70 text-[#0F2038] text-xs font-bold transition press-scale"
               >
-                <Package className="w-4 h-4" />
-                <span className="hidden sm:inline">Orders</span>
+                <Shield className="w-3.5 h-3.5 text-[#0F2038]" />
+                <span>Admin</span>
               </Link>
-              <button
-                onClick={handleLogout}
-                className="inline-flex items-center justify-center gap-1.5 min-w-[36px] h-9 sm:h-10 px-2.5 sm:px-3.5 rounded-xl text-xs sm:text-sm font-semibold bg-rose-50 text-rose-600 hover:bg-rose-100 transition"
-                title="Logout"
-              >
-                <LogOut className="w-4 h-4" />
-                <span className="hidden sm:inline">Logout</span>
-              </button>
-            </>
-          ) : (
+            )}
+
             <Link
-              href="/login"
-              className="inline-flex items-center justify-center gap-1.5 h-9 sm:h-10 px-3.5 sm:px-4 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-[#0F2038] hover:bg-slate-200 transition"
+              href="/orders"
+              className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-slate-100 hover:bg-slate-200/70 text-[#0F2038] text-xs font-bold transition press-scale"
             >
-              <LogIn className="w-4 h-4" />
-              <span>Login</span>
+              <Package className="w-3.5 h-3.5 text-[#0F2038]" />
+              <span>Orders</span>
             </Link>
-          )}
 
-          <button
-            onClick={() => setIsOpen(true)}
-            className="inline-flex items-center justify-center gap-1.5 h-9 sm:h-10 px-3.5 sm:px-4 rounded-xl bg-[#0F2038] text-white text-xs sm:text-sm font-semibold hover:bg-[#1a3152] transition"
-          >
-            <ShoppingBag className="w-4 h-4 text-[#E89A97]" />
-            <span>{totalQty}</span>
-          </button>
-        </nav>
-      </div>
-    </header>
-  );
-}
+            {userEmail ? (
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold transition press-scale"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+                <span>Logout</span>
+              </button>
+            ) : (
+              <Link
+                href="/login"
+                className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-slate-100 hover:bg-slate-200/70 text-[#0F2038] text-xs font-bold transition press-scale"
+              >
+                <LogIn className="w-3.5 h-3.5" />
+                <span>Login</span>
+              </Link>
+            )}
 
-export default function Navbar() {
-  return (
-    <Suspense fallback={null}>
-      <NavbarInner />
-    </Suspense>
+            {/* Saved Wishlist Button */}
+            <button
+              type="button"
+              onClick={() => setWishlistOpen(true)}
+              aria-label="Open saved items"
+              className="relative inline-flex items-center gap-1.5 px-3 py-2 rounded-full bg-rose-50/90 hover:bg-rose-100 text-[#0F2038] text-xs font-bold border border-[#E89A97]/30 transition press-scale"
+            >
+              <Heart
+                className={`w-3.5 h-3.5 ${
+                  wishlistCount > 0 ? 'fill-rose-500 text-rose-500' : 'text-[#0F2038]'
+                }`}
+              />
+              <span className="hidden sm:inline">{wishlistCount}</span>
+            </button>
+
+            {/* Cart Button */}
+            <button
+              type="button"
+              onClick={() => setIsOpen(true)}
+              aria-label="Open bag"
+              className="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-full bg-[#0F2038] hover:bg-[#1a3152] text-white text-xs font-extrabold shadow-sm transition press-scale"
+            >
+              <ShoppingBag className="w-3.5 h-3.5 text-[#E89A97]" />
+              <span>{totalItems}</span>
+            </button>
+          </nav>
+        </div>
+      </header>
+
+      <WishlistDrawer isOpen={wishlistOpen} onCloseAction={() => setWishlistOpen(false)} />
+    </>
   );
 }
