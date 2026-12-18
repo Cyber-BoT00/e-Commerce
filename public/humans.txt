@@ -1,0 +1,17 @@
+/* TEAM */
+Store Owner: Priti Kumari
+Role: Founder & Curator
+Site: SheFinds
+Email: support@shefinds.in
+Location: India
+
+/* SITE */
+Last update: 2026/12/18
+Language: English
+Standards: HTML5, CSS3, TypeScript
+Framework: Next.js 16, Tailwind CSS
+Backend & Auth: Supabase
+Hosting: Vercel
+ 
+/* SITE */
+Developer: Vikrant Singh
