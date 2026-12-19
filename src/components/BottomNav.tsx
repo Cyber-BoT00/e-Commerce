@@ -44,12 +44,7 @@ export default function BottomNav() {
           <span>Bag</span>
         </button>
 
-        <Link href="/admin" className={navItemClass(pathname.startsWith('/admin'))}>
-          <Shield
-            className={`w-5 h-5 ${pathname.startsWith('/admin') ? 'text-[#E89A97]' : ''}`}
-          />
-          <span>Admin</span>
-        </Link>
+        
       </div>
     </nav>
   );

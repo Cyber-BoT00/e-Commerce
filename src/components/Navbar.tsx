@@ -97,15 +97,7 @@ export default function Navbar() {
 
           {/* Right Action Pills */}
           <nav className="flex items-center gap-1.5 sm:gap-2">
-            {isAdmin && (
-              <Link
-                href="/admin"
-                className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-slate-100 hover:bg-slate-200/70 text-[#0F2038] text-xs font-bold transition press-scale"
-              >
-                <Shield className="w-3.5 h-3.5 text-[#0F2038]" />
-                <span>Admin</span>
-              </Link>
-            )}
+            
 
             <Link
               href="/orders"

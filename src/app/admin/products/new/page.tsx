@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
@@ -10,10 +10,13 @@ import {
   Upload,
   CheckCircle2,
   PackagePlus,
+  RotateCcw,
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { CATEGORY_TEMPLATES, getCategoryTemplate } from '@/lib/categories';
 import type { ProductMedia, ProductVariant } from '@/types';
+
+const DRAFT_KEY = 'shefinds_new_product_draft';
 
 // Safe ID generator that works on both HTTP local IP (Android Wi-Fi test) and HTTPS Vercel
 const makeId = () =>
@@ -26,6 +29,8 @@ export default function NewProductPage() {
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
+  const [draftRestored, setDraftRestored] = useState(false);
+  const [hydrated, setHydrated] = useState(false);
 
   // Core Info
   const [title, setTitle] = useState('');
@@ -45,13 +50,153 @@ export default function NewProductPage() {
   const [warranty, setWarranty] = useState('No warranty');
   const [originCountry, setOriginCountry] = useState('India');
 
-  // Dynamic Specs, Highlights, Variants & Media
+  // Dynamic Specs, Highlights, Variants, Media & Drive Folder
   const [specs, setSpecs] = useState<Record<string, string>>({});
   const [highlights, setHighlights] = useState<string[]>(['']);
   const [variants, setVariants] = useState<ProductVariant[]>([]);
   const [media, setMedia] = useState<ProductMedia[]>([]);
+  const [driveFolderId, setDriveFolderId] = useState('');
 
   const template = getCategoryTemplate(category);
+
+  // Restore saved draft once on mount
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(DRAFT_KEY);
+      if (raw) {
+        const d = JSON.parse(raw);
+        const hasContent =
+          d.title ||
+          d.brand ||
+          d.description ||
+          d.basePrice ||
+          d.compareAtPrice ||
+          d.driveFolderId ||
+          (Array.isArray(d.variants) && d.variants.length > 0) ||
+          (Array.isArray(d.media) && d.media.length > 0) ||
+          (Array.isArray(d.highlights) && d.highlights.some((h: string) => h?.trim()));
+
+        if (hasContent) {
+          if (d.title) setTitle(d.title);
+          if (d.brand) setBrand(d.brand);
+          if (d.category) setCategory(d.category);
+          if (d.subCategory) setSubCategory(d.subCategory);
+          if (d.sourcePlatform) setSourcePlatform(d.sourcePlatform);
+          if (d.description) setDescription(d.description);
+          if (d.basePrice) setBasePrice(d.basePrice);
+          if (d.compareAtPrice) setCompareAtPrice(d.compareAtPrice);
+          if (d.stockCount) setStockCount(d.stockCount);
+          if (d.daysActive) setDaysActive(d.daysActive);
+          if (d.deliveryEstimate) setDeliveryEstimate(d.deliveryEstimate);
+          if (d.returnPolicy) setReturnPolicy(d.returnPolicy);
+          if (d.warranty) setWarranty(d.warranty);
+          if (d.originCountry) setOriginCountry(d.originCountry);
+          if (d.specs && typeof d.specs === 'object') setSpecs(d.specs);
+          if (Array.isArray(d.highlights) && d.highlights.length > 0) setHighlights(d.highlights);
+          if (Array.isArray(d.variants)) setVariants(d.variants);
+          if (Array.isArray(d.media)) setMedia(d.media);
+          if (d.driveFolderId) setDriveFolderId(d.driveFolderId);
+          setDraftRestored(true);
+        }
+      }
+    } catch {
+      // ignore storage errors
+    } finally {
+      setHydrated(true);
+    }
+  }, []);
+
+  // Auto-save draft whenever any field changes
+  useEffect(() => {
+    if (!hydrated) return;
+    const hasContent =
+      title ||
+      brand ||
+      description ||
+      basePrice ||
+      compareAtPrice ||
+      driveFolderId ||
+      variants.length > 0 ||
+      media.length > 0 ||
+      highlights.some((h) => h.trim()) ||
+      Object.values(specs).some((v) => v.trim());
+
+    if (!hasContent) return;
+
+    const draft = {
+      title,
+      brand,
+      category,
+      subCategory,
+      sourcePlatform,
+      description,
+      basePrice,
+      compareAtPrice,
+      stockCount,
+      daysActive,
+      deliveryEstimate,
+      returnPolicy,
+      warranty,
+      originCountry,
+      specs,
+      highlights,
+      variants,
+      media,
+      driveFolderId,
+    };
+
+    try {
+      localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+    } catch {
+      // ignore storage errors
+    }
+  }, [
+    hydrated,
+    title,
+    brand,
+    category,
+    subCategory,
+    sourcePlatform,
+    description,
+    basePrice,
+    compareAtPrice,
+    stockCount,
+    daysActive,
+    deliveryEstimate,
+    returnPolicy,
+    warranty,
+    originCountry,
+    specs,
+    highlights,
+    variants,
+    media,
+    driveFolderId,
+  ]);
+
+  const clearDraft = () => {
+    localStorage.removeItem(DRAFT_KEY);
+    setTitle('');
+    setBrand('');
+    setCategory(CATEGORY_TEMPLATES[0].name);
+    setSubCategory(CATEGORY_TEMPLATES[0].subCategories[0]);
+    setSourcePlatform('Meesho');
+    setDescription('');
+    setBasePrice('');
+    setCompareAtPrice('');
+    setStockCount('15');
+    setDaysActive('7');
+    setDeliveryEstimate('3-5 business days');
+    setReturnPolicy('7 days easy return & exchange');
+    setWarranty('No warranty');
+    setOriginCountry('India');
+    setSpecs({});
+    setHighlights(['']);
+    setVariants([]);
+    setMedia([]);
+    setDriveFolderId('');
+    setDraftRestored(false);
+    setError('');
+  };
 
   const handleCategoryChange = (nextCat: string) => {
     setCategory(nextCat);
@@ -85,7 +230,7 @@ export default function NewProductPage() {
     setVariants((prev) => prev.filter((v) => v.id !== id));
   };
 
-  // Media Upload (uses your existing /api/upload route)
+  // Media Upload (keeps all files for this listing inside one dedicated Drive subfolder)
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
     if (!files || files.length === 0) return;
@@ -94,12 +239,27 @@ export default function NewProductPage() {
     setError('');
     try {
       const uploaded: ProductMedia[] = [];
+      let currentFolderId = driveFolderId;
+
       for (const file of Array.from(files)) {
         const formData = new FormData();
         formData.append('file', file);
+        if (title.trim()) {
+          formData.append('label', title.trim());
+        }
+        if (currentFolderId) {
+          formData.append('folderId', currentFolderId);
+        }
+
         const res = await fetch('/api/upload', { method: 'POST', body: formData });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Upload failed');
+
+        if (data.folderId && !currentFolderId) {
+          currentFolderId = data.folderId;
+          setDriveFolderId(data.folderId);
+        }
+
         uploaded.push({
           fileId: data.fileId,
           type: file.type.startsWith('video/') ? 'video' : 'image',
@@ -138,29 +298,50 @@ export default function NewProductPage() {
           color: v.color?.trim() || undefined,
         }));
 
-      const { error: insertError } = await supabase.from('products').insert({
-        title: title.trim(),
-        brand: brand.trim() || null,
-        category,
-        sub_category: subCategory || null,
-        source_platform: sourcePlatform,
-        description: description.trim(),
-        base_price: Number(basePrice),
-        compare_at_price: compareAtPrice ? Number(compareAtPrice) : null,
-        stock_count: Number(stockCount) || 0,
-        delivery_estimate: deliveryEstimate.trim(),
-        return_policy: returnPolicy.trim(),
-        warranty: warranty.trim() || null,
-        origin_country: originCountry.trim() || 'India',
-        highlights: cleanHighlights,
-        specifications: cleanSpecs,
-        variants: cleanVariants,
-        media,
-        is_active: true,
-        expires_at: expiresAt,
-      });
+      const { data: createdProduct, error: insertError } = await supabase
+        .from('products')
+        .insert({
+          title: title.trim(),
+          brand: brand.trim() || null,
+          category,
+          sub_category: subCategory || null,
+          source_platform: sourcePlatform,
+          description: description.trim(),
+          base_price: Number(basePrice),
+          compare_at_price: compareAtPrice ? Number(compareAtPrice) : null,
+          stock_count: Number(stockCount) || 0,
+          delivery_estimate: deliveryEstimate.trim(),
+          return_policy: returnPolicy.trim(),
+          warranty: warranty.trim() || null,
+          origin_country: originCountry.trim() || 'India',
+          highlights: cleanHighlights,
+          specifications: cleanSpecs,
+          variants: cleanVariants,
+          media,
+          is_active: true,
+          expires_at: expiresAt,
+        })
+        .select()
+        .single();
 
       if (insertError) throw insertError;
+
+      // Save listing-details.txt & listing-backup.json inside the product's Drive folder
+      try {
+        await fetch('/api/drive/archive', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            folderId: driveFolderId || undefined,
+            product: createdProduct,
+          }),
+        });
+      } catch (archiveErr) {
+        console.error('Drive archive warning:', archiveErr);
+      }
+
+      // Clear saved draft after successful publish
+      localStorage.removeItem(DRAFT_KEY);
       router.push('/admin');
       router.refresh();
     } catch (err: any) {
@@ -185,6 +366,23 @@ export default function NewProductPage() {
           New Product Listing
         </span>
       </div>
+
+      {/* Draft Restored Banner */}
+      {draftRestored && (
+        <div className="bg-amber-50 border border-amber-200/80 rounded-2xl px-4 py-3 flex items-center justify-between gap-3 text-xs text-amber-900">
+          <span className="font-bold">
+            Draft restored from your last session. Changes auto-save as you type.
+          </span>
+          <button
+            type="button"
+            onClick={clearDraft}
+            className="inline-flex items-center gap-1 font-extrabold text-amber-800 hover:text-rose-600 shrink-0"
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+            Clear Draft
+          </button>
+        </div>
+      )}
 
       {error && (
         <div className="bg-rose-50 border border-rose-200 text-rose-700 rounded-2xl p-3.5 text-sm">
